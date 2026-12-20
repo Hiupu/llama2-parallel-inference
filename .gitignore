@@ -1,0 +1,17 @@
+bin/
+models/
+results/
+*.exe
+*.dll
+*.obj
+*.o
+*.bin
+*.part
+*.log
+*.sqlite*
+.env
+.env.*
+.vscode/
+.idea/
+__pycache__/
+~$*

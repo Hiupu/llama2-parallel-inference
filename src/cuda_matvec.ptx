@@ -1,0 +1,91 @@
+.version 6.0
+.target sm_61
+.address_size 64
+
+// One 32-lane warp computes one row. Up to three projections share x and
+// write consecutive ranges of y. Each lane reads columns lane + 32*k.
+.visible .entry matvec(
+    .param .u64 input,
+    .param .u64 output,
+    .param .u64 weights0,
+    .param .u64 weights1,
+    .param .u64 weights2,
+    .param .u32 columns,
+    .param .u32 rows0,
+    .param .u32 rows1,
+    .param .u32 total_rows
+)
+{
+    .reg .pred %outside, %later, %third, %valid, %more, %writer;
+    .reg .u32 %block, %block_size, %thread, %row, %lane, %rows, %first_rows, %second_rows;
+    .reg .u32 %local_row, %cols, %tile, %column;
+    .reg .u64 %x, %y, %w, %w1, %w2, %row_offset, %offset, %x_ptr, %w_ptr, %y_ptr;
+    .reg .f32 %sum, %other, %xi, %wi;
+
+    mov.u32 %block, %ctaid.x;
+    mov.u32 %block_size, %ntid.x;
+    mov.u32 %thread, %tid.x;
+    mad.lo.u32 %thread, %block, %block_size, %thread;
+    shr.u32 %row, %thread, 5;
+    mov.u32 %lane, %laneid;
+    ld.param.u32 %rows, [total_rows];
+    setp.ge.u32 %outside, %row, %rows;
+    @%outside ret;
+
+    // Select the projection and its local row.
+    ld.param.u64 %w, [weights0];
+    ld.param.u32 %first_rows, [rows0];
+    mov.u32 %local_row, %row;
+    setp.ge.u32 %later, %row, %first_rows;
+    @!%later bra RowAddress;
+    ld.param.u64 %w1, [weights1];
+    ld.param.u32 %second_rows, [rows1];
+    sub.u32 %local_row, %local_row, %first_rows;
+    mov.u64 %w, %w1;
+    setp.ge.u32 %third, %local_row, %second_rows;
+    @!%third bra RowAddress;
+    ld.param.u64 %w2, [weights2];
+    sub.u32 %local_row, %local_row, %second_rows;
+    mov.u64 %w, %w2;
+
+RowAddress:
+    ld.param.u64 %x, [input];
+    ld.param.u32 %cols, [columns];
+    mul.wide.u32 %row_offset, %local_row, %cols;
+    shl.b64 %row_offset, %row_offset, 2;
+    add.u64 %w, %w, %row_offset;
+    mov.u32 %tile, 0;
+    mov.f32 %sum, 0f00000000;
+
+Accumulate:
+    add.u32 %column, %tile, %lane;
+    setp.lt.u32 %valid, %column, %cols;
+    mul.wide.u32 %offset, %column, 4;
+    add.u64 %x_ptr, %x, %offset;
+    add.u64 %w_ptr, %w, %offset;
+    @%valid ld.global.ca.f32 %xi, [%x_ptr];
+    @%valid ld.global.cg.f32 %wi, [%w_ptr];
+    @%valid fma.rn.f32 %sum, %wi, %xi, %sum;
+    add.u32 %tile, %tile, 32;
+    setp.lt.u32 %more, %tile, %cols;
+    @%more bra.uni Accumulate;
+
+    // Every lane participates, including lanes outside a partial column tile.
+    shfl.sync.bfly.b32 %other, %sum, 16, 31, 0xffffffff;
+    add.f32 %sum, %sum, %other;
+    shfl.sync.bfly.b32 %other, %sum, 8, 31, 0xffffffff;
+    add.f32 %sum, %sum, %other;
+    shfl.sync.bfly.b32 %other, %sum, 4, 31, 0xffffffff;
+    add.f32 %sum, %sum, %other;
+    shfl.sync.bfly.b32 %other, %sum, 2, 31, 0xffffffff;
+    add.f32 %sum, %sum, %other;
+    shfl.sync.bfly.b32 %other, %sum, 1, 31, 0xffffffff;
+    add.f32 %sum, %sum, %other;
+
+    ld.param.u64 %y, [output];
+    mul.wide.u32 %offset, %row, 4;
+    add.u64 %y_ptr, %y, %offset;
+    setp.eq.u32 %writer, %lane, 0;
+    @%writer st.global.f32 [%y_ptr], %sum;
+    ret;
+}
