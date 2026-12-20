@@ -4,7 +4,7 @@
 
 ## Đường đi ngắn nhất cho nhóm thuyết trình
 
-1. Mở [PowerPoint 17 slide](presentation/Llama2-HUST-Bai-thuyet-trinh.pptx) cùng [kịch bản tiếng Việt](presentation/Llama2-HUST-Kich-ban-thuyet-trinh.docx). Ở slide 5, theo hai nhánh tính `1×2=2` và `4×3=12` rồi cộng thành `14`. Đây là hai lane được minh họa; một warp thật có 32 lane.
+1. Mở [PowerPoint 20 slide](presentation/Llama2-HUST-Bai-thuyet-trinh.pptx) cùng [kịch bản tiếng Việt](presentation/Llama2-HUST-Kich-ban-thuyet-trinh.docx). Ở slide 5, theo hai nhánh tính `1×2=2` và `4×3=12` rồi cộng thành `14`. Đây là hai lane được minh họa; một warp thật có 32 lane. Ba slide mã nguồn 05A–05C nằm ngay sau slide 5, trước slide 6; các nhãn gốc khác không đổi.
 2. Chỉ cần hiểu kết quả? Xem [số liệu đã chốt](#kết-quả-đã-chốt). Không cần cài đặt để thuyết trình hoặc chạy lại benchmark để kiểm con số.
 3. Muốn demo tại chỗ? Làm mục 1–3 dưới đây trước buổi bảo vệ. Một lệnh chỉ chạy **một prompt**. Bốn lệnh khác nhau ở cách thực hiện phép tính trong mô hình, không phải xử lý bốn prompt song song.
 
@@ -129,7 +129,7 @@ Hai số đều đúng vì mẫu số so sánh khác nhau: `speedup = T_mốc / 
 | `presentation/` | Slide mới nhất và kịch bản khớp với slide. |
 | `third_party/llama2.c/LICENSE` | Thông báo MIT và bản quyền của upstream. |
 
-**Gợi ý cho buổi tập:** người 1 trình bày câu hỏi và bài toán trong một bước sinh (slide 1–3); người 2 giải thích OpenMP/Pthreads/CUDA và thí nghiệm (slide 4–6); người 3 phân tích độ khớp, trường hợp `very/so`, tốc độ và kết luận (slide 7–12). Dùng phần phụ lục để trả lời câu hỏi hoặc mở PowerShell demo khi cần.
+**Gợi ý cho buổi tập:** người 1 trình bày câu hỏi và bài toán trong một bước sinh (slide 1–3); người 2 giải thích OpenMP/Pthreads/CUDA (slide 4–5), minh họa mã thật (05A–05C), rồi chuyển sang thiết kế thí nghiệm (slide 6); người 3 phân tích độ khớp, trường hợp `very/so`, tốc độ và kết luận (slide 7–12). Dùng phần phụ lục để trả lời câu hỏi hoặc mở PowerShell demo khi cần.
 
 ## Lỗi thường gặp
 
