@@ -4,7 +4,7 @@
 
 ## Đường đi ngắn nhất cho nhóm thuyết trình
 
-1. Mở [PowerPoint 20 slide](presentation/Llama2-HUST-Bai-thuyet-trinh.pptx) cùng [kịch bản tiếng Việt](presentation/Llama2-HUST-Kich-ban-thuyet-trinh.docx). Ở slide 5, theo hai nhánh tính `1×2=2` và `4×3=12` rồi cộng thành `14`. Đây là hai lane được minh họa; một warp thật có 32 lane. Ba slide mã nguồn 05A–05C nằm ngay sau slide 5, trước slide 6; các nhãn gốc khác không đổi.
+1. Mở [PowerPoint 19 slide có Speaker Notes](presentation/Llama2-HUST-Bai-thuyet-trinh.pptx). Slide 3 phóng to phép nhân ma trận–vectơ, với ví dụ 8×8. Bốn cách chia việc nằm ở slide 4, 4A, 4B và 5; slide 6 chỉ phần thời gian được đo. Hãy dùng Speaker Notes trong PowerPoint để tập theo bản hiện tại. [Kịch bản Word](presentation/Llama2-HUST-Kich-ban-thuyet-trinh.docx) là bản tham khảo cũ.
 2. Chỉ cần hiểu kết quả? Xem [số liệu đã chốt](#kết-quả-đã-chốt). Không cần cài đặt để thuyết trình hoặc chạy lại benchmark để kiểm con số.
 3. Muốn demo tại chỗ? Làm mục 1–3 dưới đây trước buổi bảo vệ. Một lệnh chỉ chạy **một prompt**. Bốn lệnh khác nhau ở cách thực hiện phép tính trong mô hình, không phải xử lý bốn prompt song song.
 
@@ -104,6 +104,14 @@ Prompt tham khảo nếu nhóm muốn minh họa lại trên máy tương thích
 
 Thay `$prompt` ở mục 3, giữ model 42M, greedy và 128 bước. Phần số liệu trên là kết quả đã lưu, không bảo đảm phần cứng/driver khác sẽ tái hiện cùng chữ.
 
+#### Dữ liệu của 183 prompt đã chạy
+
+- [183 prompt đầu vào](evidence/prompts-183.csv): nội dung chính xác, ID, nhóm và thứ tự chạy.
+- [Kết quả từng cấu hình](evidence/prompt-results-183.csv): 2.196 dòng, gồm 549 lượt CPU tuần tự làm mốc và 1.647 lượt đối chiếu. Có model, backend, số luồng CPU (nếu áp dụng), số token vào/sinh và trạng thái khớp. OpenMP và Pthreads khớp 549/549 lượt mỗi loại; CUDA khớp 548/549 lượt.
+- [Văn bản mẫu thực sự được lưu](evidence/prompt-output-samples.jsonl): 17 đầu ra, gồm 15 mẫu CPU tham chiếu và hai đầu ra của ca lệch s000168 (very → so). Bộ chạy không lưu toàn văn mọi đầu ra, nên tệp này không phải 2.196 văn bản đầy đủ.
+
+Đây là lô kiểm độ khớp token dừng ở 183/250 prompt, không phải lô benchmark tốc độ. Không suy ra chất lượng mô hình từ tỷ lệ khớp này.
+
 ### B. Hiệu năng: phép đo lịch sử độc lập
 
 Máy tham chiếu: Intel Core i5-9300H (4 nhân, 8 luồng logic), NVIDIA GeForce GTX 1050, Windows. Ở model **110M**, prompt p01, lấy trung vị của 5 lần đo trong tập timing-control (không tính thời gian tải model vào thời gian suy luận):
@@ -125,11 +133,11 @@ Hai số đều đúng vì mẫu số so sánh khác nhau: `speedup = T_mốc / 
 | `src/cuda_matvec.ptx` | Kernel CUDA nhân ma trận–vectơ, kết hợp kết quả trong warp. |
 | `build.ps1`, `download_*.ps1` | Chuẩn bị máy chạy thử. |
 | `bench.ps1`, `bench_matmul.ps1`, `src/bench_matmul.c` | Công cụ đo tùy chọn; không cần chạy để đọc kết quả đã chốt. Phép đo riêng matmul không đại diện toàn bộ suy luận. |
-| `evidence/` | Ba bảng tổng hợp không chứa log máy hoặc dữ liệu cá nhân. |
-| `presentation/` | Slide mới nhất và kịch bản khớp với slide. |
+| `evidence/` | 183 prompt, 2.196 dòng kết quả theo lần chạy, mẫu văn bản đã lưu và các bảng đo cũ. Không kèm log máy hoặc dữ liệu cá nhân. |
+| `presentation/` | PowerPoint 19 slide mới nhất có Speaker Notes. Word là kịch bản tham khảo của bản trước. |
 | `third_party/llama2.c/LICENSE` | Thông báo MIT và bản quyền của upstream. |
 
-**Gợi ý cho buổi tập:** người 1 trình bày câu hỏi và bài toán trong một bước sinh (slide 1–3); người 2 giải thích OpenMP/Pthreads/CUDA (slide 4–5), minh họa mã thật (05A–05C), rồi chuyển sang thiết kế thí nghiệm (slide 6); người 3 phân tích độ khớp, trường hợp `very/so`, tốc độ và kết luận (slide 7–12). Dùng phần phụ lục để trả lời câu hỏi hoặc mở PowerShell demo khi cần.
+**Gợi ý cho buổi tập:** người 1 trình bày câu hỏi và bài toán trong một bước sinh (slide 1–3); người 2 giải thích CPU tuần tự, OpenMP, Pthreads và CUDA (slide 4, 4A, 4B, 5), rồi chuyển sang cách đo (slide 6); người 3 trình bày độ khớp đầu ra, trường hợp very/so và kết quả tốc độ (slide 7–12). Slide 13–14 dùng cho demo; slide 15–17 là phụ lục.
 
 ## Lỗi thường gặp
 
